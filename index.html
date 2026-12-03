@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Analisa Chart Forex Otomatis</title>
+<style>
+:root{
+  --bg:#f2f3f7; --panel:#ffffff; --ink:#11121a; --dim:#686f80; --line:#e4e6ee; --dot:#d7d9e3;
+  --violet:#6d4eff; --blue:#2f6bff; --amber:#c6820a; --teal:#0a9a85; --slate:#55596b;
+  --buy:#0e9f6e; --sell:#d9394a;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a0b11; --panel:#14151e; --ink:#eef0f6; --dim:#888fa3; --line:#262836; --dot:#1c1e2a;
+    --violet:#8f74ff; --blue:#5b8dff; --amber:#e0a63a; --teal:#2cd4b6; --slate:#8891a3;
+    --buy:#2fe3a4; --sell:#ff5f6d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a0b11; --panel:#14151e; --ink:#eef0f6; --dim:#888fa3; --line:#262836; --dot:#1c1e2a;
+  --violet:#8f74ff; --blue:#5b8dff; --amber:#e0a63a; --teal:#2cd4b6; --slate:#8891a3;
+  --buy:#2fe3a4; --sell:#ff5f6d;
+}
+*{box-sizing:border-box;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+body{margin:0;background:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:20px 20px;
+  color:var(--ink);font-family:var(--sans);padding-top:env(safe-area-inset-top,0px);-webkit-font-smoothing:antialiased;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);}
+.wrap{max-width:600px;margin:0 auto;padding:0 18px calc(100px + env(safe-area-inset-bottom,0px));}
+
+.masthead{padding:22px 0 16px;}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--violet);margin-bottom:6px;}
+h1{font-size:23px;font-weight:800;margin:0;letter-spacing:-0.015em;}
+.sub{color:var(--dim);font-size:13.5px;line-height:1.55;max-width:44ch;margin:7px 0 0;}
+
+.page{display:none;padding-top:2px;animation:fade .3s ease;}
+.page.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);
+  box-shadow:0 1px 1px rgba(10,10,20,.03),0 14px 30px -22px rgba(10,10,30,.35);margin-bottom:16px;overflow:hidden;}
+.panel-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);}
+.panel-head .t{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--dim);}
+.panel-body{padding:18px;}
+
+.spark{padding:14px 18px 0;}
+.spark svg{width:100%;height:54px;display:block;}
+
+.drop{border:1.5px dashed var(--line);border-radius:14px;padding:30px 14px;text-align:center;cursor:pointer;color:var(--dim);font-size:13.5px;transition:border-color .18s,background .18s;}
+.drop:hover{border-color:var(--violet);background:color-mix(in srgb,var(--violet) 5%,transparent);}
+.drop.has-img{padding:0;border-style:solid;overflow:hidden;}
+.drop img{width:100%;display:block;max-height:260px;object-fit:contain;background:#000;}
+input[type=file]{display:none;}
+
+.chipgroup{margin-top:14px;}
+.chipgroup label{font-size:10.5px;color:var(--dim);letter-spacing:.03em;font-weight:600;display:block;margin-bottom:7px;}
+.chiprow{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}
+.chiprow::-webkit-scrollbar{display:none;}
+.chip{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--dim);
+  font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .12s ease;}
+.chip.cat{background:transparent;border-color:transparent;color:var(--dim);font-size:11.5px;padding:6px 4px;}
+.chip.cat.active{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--violet);text-decoration-thickness:2px;}
+.chip.active{background:var(--violet);border-color:var(--violet);color:#fff;box-shadow:0 6px 14px -8px color-mix(in srgb,var(--violet) 70%,transparent);}
+
+.btn{position:relative;padding:13px 18px;border-radius:13px;border:none;color:#fff;background:var(--violet);
+  font-weight:700;font-size:14px;cursor:pointer;margin-top:16px;width:100%;letter-spacing:.01em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 rgba(0,0,0,.05),0 12px 20px -12px color-mix(in srgb,var(--violet) 70%,transparent);
+  transition:transform .12s ease,box-shadow .12s ease;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn:active{transform:scale(.98);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 10px -8px color-mix(in srgb,var(--violet) 70%,transparent);}
+.btn:disabled{opacity:.4;cursor:default;box-shadow:none;}
+.status{font-size:11.5px;color:var(--dim);margin-top:10px;font-family:var(--mono);}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px;margin-right:6px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.hidden{display:none;}
+
+.readout{display:flex;align-items:center;justify-content:space-between;padding:18px;border-bottom:1px solid var(--line);}
+.readout .sig{font-size:21px;font-weight:800;}
+.readout .sig.buy{color:var(--buy);}
+.readout .sig.sell{color:var(--sell);}
+.readout .sig.hold{color:var(--dim);}
+.readout .conf{font-size:11px;color:var(--dim);font-family:var(--mono);text-align:right;}
+
+.levels{display:flex;background:var(--bg);}
+.lvl{flex:1;min-width:0;padding:14px 8px;border-right:1px solid var(--line);text-align:center;}
+.lvl:last-child{border-right:none;}
+.lvl .lbl{font-size:9.5px;color:var(--dim);letter-spacing:.04em;margin-bottom:5px;font-weight:600;}
+.lvl .val{font-size:14px;font-weight:800;font-family:var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.3;}
+
+.reasons-wrap{padding:18px;border-top:1px solid var(--line);}
+.reasons{margin:10px 0 0;padding:0;list-style:none;}
+.reasons li{display:flex;gap:10px;font-size:13.5px;line-height:1.55;margin-bottom:9px;}
+.reasons li::before{content:'';width:5px;height:5px;border-radius:50%;margin-top:8px;flex:none;background:var(--violet);}
+.invalid{font-size:12px;color:var(--sell);font-family:var(--mono);padding:0 18px 18px;}
+
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;}
+.steps li{counter-increment:s;display:flex;gap:12px;padding:13px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5;}
+.steps li:first-child{border-top:none;}
+.steps li::before{content:counter(s);font-weight:800;flex:none;width:24px;height:24px;border-radius:8px;background:var(--violet);
+  color:#fff;font-size:11.5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);}
+.steps b{display:block;margin-bottom:2px;}
+.steps span{color:var(--dim);}
+
+.pattern{display:flex;gap:12px;padding:13px 0;border-top:1px solid var(--line);}
+.pattern:first-child{border-top:none;}
+.pattern .bar{width:4px;border-radius:3px;flex:none;}
+.pattern .bar.up{background:var(--buy);}
+.pattern .bar.down{background:var(--sell);}
+.pattern .bar.neu{background:var(--dim);}
+.pattern b{display:block;font-size:13.5px;margin-bottom:3px;}
+.pattern span{font-size:12.5px;color:var(--dim);line-height:1.5;}
+.tag{font-size:9.5px;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:6px;margin-left:8px;vertical-align:1px;}
+.tag.up{background:color-mix(in srgb,var(--buy) 16%,transparent);color:var(--buy);}
+.tag.down{background:color-mix(in srgb,var(--sell) 16%,transparent);color:var(--sell);}
+.tag.neu{background:color-mix(in srgb,var(--dim) 16%,transparent);color:var(--dim);}
+
+.calc-result{margin-top:14px;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--bg);position:relative;overflow:hidden;}
+.calc-result::before{content:"";position:absolute;inset:0;border-radius:16px;padding:1.5px;
+  background:conic-gradient(from 0deg,var(--violet),var(--teal),var(--violet));-webkit-mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);
+  -webkit-mask-composite:xor;mask-composite:exclude;opacity:.5;}
+.calc-result .lbl{font-size:10.5px;color:var(--dim);font-weight:600;letter-spacing:.03em;}
+.calc-result .val{font-size:26px;font-weight:800;margin-top:3px;font-family:var(--mono);}
+.calc-result .hint{font-size:11.5px;color:var(--dim);margin-top:6px;}
+
+.tagline{font-size:16px;font-weight:650;line-height:1.5;margin:0 0 8px;}
+.tagline-sub{font-size:12.5px;color:var(--dim);line-height:1.55;margin:0;}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);}
+.tabbar-inner{max-width:600px;margin:0 auto;display:flex;padding:10px 8px;gap:4px;}
+.tabbar button{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 2px;cursor:pointer;}
+.ticon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 4px rgba(0,0,0,.12),0 2px 5px rgba(0,0,0,.12);
+  transition:transform .15s ease;}
+.tabbar button svg{width:18px;height:18px;}
+.tabbar .lbl{font-size:10px;font-weight:600;color:var(--dim);}
+.tabbar button.active .ticon{transform:translateY(-2px) scale(1.04);}
+.tabbar button.active .lbl{color:var(--ink);}
+
+@media (max-width:380px){h1{font-size:20px;} .lvl .val{font-size:12.5px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <div class="eyebrow">TRADING TOOLKIT</div>
+    <h1>Analisa Market</h1>
+    <div class="sub">Baca chart dari MT5 atau TradingView otomatis — pilih pair & timeframe, upload screenshot, dapatkan arah, entry, SL/TP beserta alasannya.</div>
+  </div>
+
+  <div class="page active" id="page-home">
+    <div class="panel">
+      <div class="spark"><svg viewBox="0 0 300 54" preserveAspectRatio="none">
+        <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--buy)" stop-opacity=".35"/><stop offset="1" stop-color="var(--buy)" stop-opacity="0"/></linearGradient></defs>
+        <path d="M0,40 L30,34 L60,38 L90,24 L120,28 L150,14 L180,20 L210,10 L240,16 L270,6 L300,10 L300,54 L0,54 Z" fill="url(#sg)"/>
+        <path d="M0,40 L30,34 L60,38 L90,24 L120,28 L150,14 L180,20 L210,10 L240,16 L270,6 L300,10" fill="none" stroke="var(--buy)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg></div>
+      <div class="panel-head"><span class="t">CARA PAKAI</span></div>
+      <div class="panel-body">
+        <ol class="steps">
+          <li><div><b>Buka tab Analisa</b><span>Pilih pair dan timeframe sesuai chart kamu.</span></div></li>
+          <li><div><b>Upload screenshot chart</b><span>Pastikan candle dan indikator terlihat jelas.</span></div></li>
+          <li><div><b>Tap Analisa Chart</b><span>Arah, level entry/SL/TP, dan alasan akan muncul.</span></div></li>
+        </ol>
+      </div>
+    </div>
+    <button class="btn" data-goto="analyze">Mulai Analisa →</button>
+  </div>
+
+  <div class="page" id="page-analyze">
+    <div class="panel">
+      <div class="panel-head"><span class="t">INPUT CHART</span></div>
+      <div class="panel-body">
+        <div class="chipgroup">
+          <label>KATEGORI</label>
+          <div class="chiprow" id="catRow">
+            <button type="button" class="chip cat active" data-cat="forex">Forex</button>
+            <button type="button" class="chip cat" data-cat="komoditas">Komoditas</button>
+            <button type="button" class="chip cat" data-cat="kripto">Kripto</button>
+            <button type="button" class="chip cat" data-cat="indeks">Indeks</button>
+          </div>
+        </div>
+        <div class="chipgroup">
+          <label>PAIR</label>
+          <div class="chiprow" id="pairRow"></div>
+        </div>
+        <div class="chipgroup">
+          <label>TIMEFRAME</label>
+          <div class="chiprow" id="tfRow">
+            <button type="button" class="chip" data-val="M1">M1</button>
+            <button type="button" class="chip" data-val="M5">M5</button>
+            <button type="button" class="chip" data-val="M15">M15</button>
+            <button type="button" class="chip" data-val="M30">M30</button>
+            <button type="button" class="chip active" data-val="H1">H1</button>
+            <button type="button" class="chip" data-val="H4">H4</button>
+            <button type="button" class="chip" data-val="D1">D1</button>
+            <button type="button" class="chip" data-val="W1">W1</button>
+          </div>
+        </div>
+        <div class="chipgroup">
+          <label>GAYA TRADING</label>
+          <div class="chiprow" id="styleRow">
+            <button type="button" class="chip" data-val="scalping">Scalping</button>
+            <button type="button" class="chip active" data-val="intraday">Intraday</button>
+            <button type="button" class="chip" data-val="swing">Swing</button>
+          </div>
+        </div>
+        <div style="margin-top:16px;">
+          <div class="drop" id="dropZone">Tap untuk upload screenshot chart<br><span style="font-size:11px;">PNG / JPG dari MT5 atau TradingView</span></div>
+          <input type="file" id="fileInput" accept="image/*">
+        </div>
+        <button class="btn" id="btnAnalyze" disabled>Analisa Chart</button>
+        <div id="status" class="status"></div>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="resultCard">
+      <div class="panel-head"><span class="t">HASIL ANALISA</span></div>
+      <div class="readout"><span class="sig" id="badgeSig">—</span><span class="conf" id="confTxt"></span></div>
+      <div class="levels" id="levelsGrid"></div>
+      <div class="reasons-wrap"><span class="t" style="font-size:11.5px;font-weight:700;color:var(--dim);">ALASAN</span><ol class="reasons" id="reasonsList"></ol></div>
+      <div id="invalidNote" class="invalid"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-calc">
+    <div class="panel">
+      <div class="panel-head"><span class="t">KALKULATOR LOT / RISIKO</span></div>
+      <div class="panel-body">
+        <div class="chipgroup" style="margin-top:0;">
+          <label>MATA UANG</label>
+          <div class="chiprow" id="curRow">
+            <button type="button" class="chip active" data-val="USD">USD ($)</button>
+            <button type="button" class="chip" data-val="IDR">IDR (Rp)</button>
+            <button type="button" class="chip" data-val="CENT">Sen (¢)</button>
+          </div>
+        </div>
+        <div class="chipgroup">
+          <label id="balLabel">SALDO AKUN ($)</label>
+          <input type="number" id="calcBalance" value="1000" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13.5px;">
+        </div>
+        <div style="display:flex;gap:10px;margin-top:14px;">
+          <div class="chipgroup" style="margin-top:0;flex:1;">
+            <label>RISIKO / TRADE (%)</label>
+            <input type="number" id="calcRisk" value="1" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13.5px;">
+          </div>
+          <div class="chipgroup" style="margin-top:0;flex:1;">
+            <label>JARAK SL (PIPS)</label>
+            <input type="number" id="calcSL" value="20" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13.5px;">
+          </div>
+        </div>
+        <button class="btn" id="btnCalc">Hitung Lot</button>
+        <div class="calc-result hidden" id="calcResult">
+          <div class="lbl">PERKIRAAN LOT SIZE</div>
+          <div class="val" id="calcLotVal">—</div>
+          <div class="hint" id="calcHint"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-pola">
+    <div class="panel">
+      <div class="panel-head"><span class="t">PANDUAN POLA CHART</span></div>
+      <div class="panel-body">
+        <div class="pattern"><div class="bar up"></div><div><b>Bullish Engulfing<span class="tag up">BULLISH</span></b><span>Candle hijau besar menelan candle merah sebelumnya — potensi pembalikan naik.</span></div></div>
+        <div class="pattern"><div class="bar down"></div><div><b>Bearish Engulfing<span class="tag down">BEARISH</span></b><span>Candle merah besar menelan candle hijau sebelumnya — potensi pembalikan turun.</span></div></div>
+        <div class="pattern"><div class="bar neu"></div><div><b>Doji<span class="tag neu">NETRAL</span></b><span>Body candle sangat kecil, tanda keraguan pasar — sering muncul sebelum pembalikan.</span></div></div>
+        <div class="pattern"><div class="bar down"></div><div><b>Head & Shoulders<span class="tag down">BEARISH</span></b><span>Tiga puncak, puncak tengah paling tinggi — pembalikan dari tren naik ke turun.</span></div></div>
+        <div class="pattern"><div class="bar neu"></div><div><b>Double Top / Bottom<span class="tag neu">LEVEL KUAT</span></b><span>Dua puncak atau lembah sejajar — menandakan resistance/support kuat.</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-tentang">
+    <div class="panel">
+      <div class="panel-body">
+        <p class="tagline">Analisa Market membantu kamu menemukan area entry yang cukup bagus, lengkap dengan Stop Loss dan Take Profit, dari screenshot chart kamu sendiri.</p>
+        <p class="tagline-sub">Tinggal upload, pilih pair & timeframe, selesai.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tabbar"><div class="tabbar-inner">
+  <button class="active" data-page="home">
+    <span class="ticon" style="background:var(--violet);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h3v-6h6v6h3a1 1 0 0 0 1-1v-9"/></svg></span>
+    <span class="lbl">Beranda</span>
+  </button>
+  <button data-page="analyze">
+    <span class="ticon" style="background:var(--blue);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9"/><path d="M11 19V5"/><path d="M18 19v-7"/></svg></span>
+    <span class="lbl">Analisa</span>
+  </button>
+  <button data-page="calc">
+    <span class="ticon" style="background:var(--amber);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/></svg></span>
+    <span class="lbl">Kalkulator</span>
+  </button>
+  <button data-page="pola">
+    <span class="ticon" style="background:var(--teal);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+    <span class="lbl">Panduan</span>
+  </button>
+  <button data-page="tentang">
+    <span class="ticon" style="background:var(--slate);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5"/><path d="M12 8h.01"/></svg></span>
+    <span class="lbl">Tentang</span>
+  </button>
+</div></div>
+
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('active', b.dataset.page===name));
+  document.getElementById('page-'+name).classList.add('active');
+}
+document.querySelectorAll('.tabbar button').forEach(b=> b.addEventListener('click', ()=>showPage(b.dataset.page)));
+document.querySelectorAll('[data-goto]').forEach(b=> b.addEventListener('click', ()=>showPage(b.dataset.goto)));
+
+// ---- Pair picker ----
+const PAIRS = {
+  forex: ['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD'],
+  komoditas: ['XAUUSD','XAGUSD','USOIL'],
+  kripto: ['BTCUSD','ETHUSD','XRPUSD','SOLUSD'],
+  indeks: ['US30','NAS100','SPX500'],
+};
+let curCat = 'forex', curPair = 'EURUSD';
+function renderPairRow(){
+  const row = document.getElementById('pairRow');
+  row.innerHTML = PAIRS[curCat].map(p=>'<button type="button" class="chip'+(p===curPair?' active':'')+'" data-val="'+p+'">'+p+'</button>').join('');
+  row.querySelectorAll('.chip').forEach(c=> c.addEventListener('click', ()=>{
+    curPair = c.dataset.val;
+    row.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active', x===c));
+  }));
+}
+document.getElementById('catRow').querySelectorAll('.chip').forEach(c=> c.addEventListener('click', ()=>{
+  curCat = c.dataset.cat;
+  curPair = PAIRS[curCat][0];
+  document.getElementById('catRow').querySelectorAll('.chip').forEach(x=>x.classList.toggle('active', x===c));
+  renderPairRow();
+}));
+renderPairRow();
+
+function wireChipRow(id){
+  const row = document.getElementById(id);
+  row.querySelectorAll('.chip').forEach(c=> c.addEventListener('click', ()=>{
+    row.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));
+    c.classList.add('active');
+  }));
+}
+wireChipRow('tfRow'); wireChipRow('styleRow'); wireChipRow('curRow');
+function chipVal(id){ const a = document.getElementById(id).querySelector('.chip.active'); return a ? a.dataset.val : ''; }
+
+// ---- Kalkulator ----
+document.getElementById('curRow').addEventListener('click', ()=>{
+  const cur = chipVal('curRow');
+  const lbl = document.getElementById('balLabel');
+  lbl.textContent = cur==='USD' ? 'SALDO AKUN ($)' : cur==='IDR' ? 'SALDO AKUN (Rp)' : 'SALDO AKUN (¢ / sen USD)';
+});
+document.getElementById('btnCalc').addEventListener('click', ()=>{
+  const cur = chipVal('curRow');
+  let bal = parseFloat(document.getElementById('calcBalance').value)||0;
+  const risk = parseFloat(document.getElementById('calcRisk').value)||0;
+  const slPips = parseFloat(document.getElementById('calcSL').value)||0;
+  const IDR_RATE = 15800; // perkiraan kurs, bukan live
+  let balUSD = bal, dispCur = '$', dispVal, hintRate = '';
+  if(cur === 'IDR'){ balUSD = bal / IDR_RATE; dispCur='Rp'; hintRate=' • kurs perkiraan Rp'+IDR_RATE.toLocaleString('id-ID')+'/$'; }
+  else if(cur === 'CENT'){ balUSD = bal / 100; dispCur='$'; }
+  const riskAmountUSD = balUSD * (risk/100);
+  const pipValuePerLot = 10;
+  const lot = slPips>0 ? (riskAmountUSD / (slPips * pipValuePerLot)) : 0;
+  const riskDisplay = cur==='IDR' ? ('Rp'+Math.round(riskAmountUSD*IDR_RATE).toLocaleString('id-ID')) : ('$'+riskAmountUSD.toFixed(2));
+  document.getElementById('calcResult').classList.remove('hidden');
+  document.getElementById('calcLotVal').textContent = lot>0 ? (lot.toFixed(2)+' lot') : '—';
+  document.getElementById('calcHint').textContent = 'Risiko: '+riskDisplay+hintRate+' • asumsi pip value $10/lot standar';
+});
+
+// ---- Upload & analisa ----
+let selectedFile = null;
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const btnAnalyze = document.getElementById('btnAnalyze');
+const statusEl = document.getElementById('status');
+
+dropZone.addEventListener('click', ()=> fileInput.click());
+fileInput.addEventListener('change', (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  selectedFile = f;
+  const url = URL.createObjectURL(f);
+  dropZone.classList.add('has-img');
+  dropZone.innerHTML = '<img src="'+url+'">';
+  btnAnalyze.disabled = false;
+});
+
+let sampleNs = null;
+(async ()=>{ try{ sampleNs = await claude.use('sample'); }catch(e){ sampleNs = null; } })();
+async function waitSample(){ for(let i=0;i<20 && sampleNs===null;i++){ await new Promise(r=>setTimeout(r,250)); } return sampleNs; }
+
+btnAnalyze.addEventListener('click', async ()=>{
+  if(!selectedFile) return;
+  btnAnalyze.disabled = true;
+  statusEl.innerHTML = '<span class="spin"></span>Membaca chart...';
+  document.getElementById('resultCard').classList.add('hidden');
+
+  const s = await waitSample();
+  if(!s){ statusEl.textContent = 'Fitur analisa AI tidak tersedia saat ini.'; btnAnalyze.disabled = false; return; }
+  const limits = (await s.limits?.()) || {};
+  if(limits.images === false){ statusEl.textContent = 'Fitur baca gambar tidak tersedia untuk akun ini.'; btnAnalyze.disabled = false; return; }
+
+  const pair = curPair;
+  const tf = chipVal('tfRow');
+  const style = chipVal('styleRow');
+
+  const prompt = 'Kamu analis teknikal forex/trading. Lihat gambar screenshot chart yang dilampirkan (dari MT5 atau TradingView). '
+    + 'Pair: '+pair+'. Timeframe: '+tf+'. Gaya trading target: '+style+'. '
+    + 'Baca pola candlestick, tren, support/resistance, dan indikator yang terlihat di gambar (jika ada, seperti MA/RSI/MACD/Bollinger). '
+    + 'Beri estimasi arah (buy/sell/hold) dan level entry, stop loss, take profit SEBAGAI ANGKA ATAU RENTANG ANGKA SINGKAT SAJA (maksimal 6 kata, contoh "1.0850" atau "1.0840-1.0855"), jangan kalimat panjang. '
+    + 'Beri juga level confidence (rendah/sedang/tinggi), dan 3-6 alasan konkret yang merujuk ke apa yang terlihat di gambar. '
+    + 'Jika gambar tidak cukup jelas untuk dianalisa (buram, bukan chart, dll), set signal ke "hold" dan jelaskan di invalidNote. '
+    + 'Balas HANYA dalam format JSON persis seperti ini, tanpa teks lain: '
+    + '{"signal":"buy|sell|hold","confidence":"rendah|sedang|tinggi","entry":"angka singkat","stopLoss":"angka singkat","takeProfit":"angka singkat","reasons":["alasan 1","alasan 2"],"invalidNote":"isi jika gambar bermasalah, kosongkan jika normal"}';
+
+  try{
+    const data = await s.json(prompt, {images:[selectedFile], modelTier:'complex'});
+    renderResult(data);
+    statusEl.textContent = '';
+  }catch(err){
+    statusEl.textContent = 'Gagal menganalisa: ' + (err && err.message ? err.message : 'coba lagi.');
+  }
+  btnAnalyze.disabled = false;
+});
+
+function renderResult(d){
+  const card = document.getElementById('resultCard');
+  card.classList.remove('hidden');
+  const sig = (d.signal||'hold').toLowerCase();
+  const badge = document.getElementById('badgeSig');
+  badge.className = 'sig ' + (sig==='buy'?'buy':sig==='sell'?'sell':'hold');
+  badge.textContent = sig==='buy' ? '▲ BUY' : sig==='sell' ? '▼ SELL' : '◆ HOLD';
+  document.getElementById('confTxt').textContent = 'CONFIDENCE: ' + (d.confidence || '—').toUpperCase();
+  document.getElementById('levelsGrid').innerHTML = [
+    {l:'ENTRY', v:d.entry},{l:'STOP LOSS', v:d.stopLoss},{l:'TAKE PROFIT', v:d.takeProfit},
+  ].map(x=>'<div class="lvl"><div class="lbl">'+esc(x.l)+'</div><div class="val">'+esc(x.v||'—')+'</div></div>').join('');
+  const reasons = Array.isArray(d.reasons) ? d.reasons : [];
+  document.getElementById('reasonsList').innerHTML = reasons.map(r=>'<li>'+esc(r)+'</li>').join('') || '<li>Tidak ada rincian alasan.</li>';
+  document.getElementById('invalidNote').textContent = d.invalidNote ? ('ℹ️ ' + d.invalidNote) : '';
+}
+</script>
+</body>
+</html>
